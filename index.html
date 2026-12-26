@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Stock Manager" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>Liquor Stock Manager | சரக்கு இருப்பு மேலாண்மை</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Tesseract.js for Photo OCR -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Google Font: Inter & Noto Sans Tamil -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ML Row Colors matching the Google Sheet */
+    .ml-180 { background-color: #90CAF9; color: #111827; }
+    .ml-375 { background-color: #A5D6A7; color: #111827; }
+    .ml-750 { background-color: #CE93D8; color: #111827; }
+    .ml-1000 { background-color: #80DEEA; color: #111827; }
+    .ml-325 { background-color: #FFF59D; color: #111827; }
+    .ml-500 { background-color: #FFCC80; color: #111827; }
+    .ml-650 { background-color: #FCE4EC; color: #111827; }
+
+    /* Highlight for active SALES > 0 */
+    .sales-highlight {
+      background-color: #C8E6C9 !important;
+      color: #1B5E20 !important;
+      font-weight: 700;
+    }
+
+    /* Hide number input spinners for clean mobile editing */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth horizontal scroll for tables & filter pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Remittance Card styling matching user's photo */
+    .remittance-header {
+      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+    }
+    .remittance-row {
+      background-color: #f3e8ff;
+      border-color: #c084fc;
+    }
+    .remittance-value-text {
+      color: #1d4ed8;
+    }
+  
+    html { -webkit-text-size-adjust: 100%; }
+    body { padding-bottom: max(6rem, env(safe-area-inset-bottom)); }
+    input, select, button { touch-action: manipulation; }
+    @media (max-width: 640px) {
+      input, select { font-size: 16px !important; }
+      table { min-width: 760px; }
+      .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 sm:pb-10">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2 overflow-hidden">
+      <div class="flex items-center gap-2.5 min-w-0 shrink-0 max-w-[45%] sm:max-w-none">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-bold leading-tight truncate">Liquor Stock Manager</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate">சரக்கு இருப்பு &amp; தினசரி விற்பனை கணக்கு</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons (Scrollable independently) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full py-0.5">
+        <button onclick="openAddModal()" class="shrink-0 whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span class="hidden sm:inline">Add Brand</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+        <button onclick="saveDailyStockReport()" class="shrink-0 whitespace-nowrap bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow" title="Save Today's Stock Report">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          <span class="hidden sm:inline">Save Report</span>
+          <span class="sm:hidden">Save</span>
+        </button>
+        <label for="csv-import-input" class="shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow cursor-pointer" title="Import CSV Stock List">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12" />
+          </svg>
+          <span class="hidden sm:inline">Import CSV</span>
+          <span class="sm:hidden">Import</span>
+        </label>
+        <input id="csv-import-input" type="file" accept=".csv" class="hidden" onchange="importCSV(event)" />
+        <label for="photo-cam-input" class="shrink-0 whitespace-nowrap bg-pink-600 hover:bg-pink-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow cursor-pointer" title="Take Photo with Camera (OCR)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Cam</span>
+        </label>
+        <input id="photo-cam-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoUpload(event)" />
+        <label for="photo-gal-input" class="shrink-0 whitespace-nowrap bg-fuchsia-600 hover:bg-fuchsia-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow cursor-pointer" title="Pick Photo from Gallery (OCR)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span>Gallery</span>
+        </label>
+        <input id="photo-gal-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+        <button onclick="exportCSV()" class="shrink-0 whitespace-nowrap bg-blue-600 hover:bg-blue-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow" title="Export to CSV for Google Sheets">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+          </svg>
+          <span class="hidden sm:inline">Export CSV</span>
+          <span class="sm:hidden">CSV</span>
+        </button>
+        <button onclick="exportDailyReportCSV()" class="shrink-0 whitespace-nowrap bg-purple-600 hover:bg-purple-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow" title="Save Daily Sales Report (Sales > 0 + Remittance)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span class="hidden sm:inline">Daily Report</span>
+          <span class="sm:hidden">Report</span>
+        </button>
+        <button onclick="printDailyReportPDF()" class="shrink-0 whitespace-nowrap bg-teal-600 hover:bg-teal-700 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-2.5 sm:px-3.5 py-2 rounded-xl flex items-center gap-1 shadow" title="Print / Save Daily Sales Report as PDF">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          <span class="hidden sm:inline">PDF / Print</span>
+          <span class="sm:hidden">PDF</span>
+        </button>
+        <button onclick="confirmReset()" class="shrink-0 bg-slate-700 hover:bg-rose-600 active:scale-95 transition text-white p-2 rounded-xl shadow" title="Reset Sample Data">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0018.36 5.64" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Tabs -->
+    <div class="hidden sm:block bg-slate-800 border-t border-slate-700">
+      <div class="max-w-7xl mx-auto px-6 flex gap-2">
+        <button onclick="switchTab('stock')" id="tab-btn-stock" class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 transition">
+          Master Stock (இருப்பு பட்டியல்)
+        </button>
+        <button onclick="switchTab('summary')" id="tab-btn-summary" class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 transition">
+          Overall Summary (மொத்த சுருக்கம்)
+        </button>
+        <button onclick="switchTab('remittance')" id="tab-btn-remittance" class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 transition">
+          Remittance &amp; Buy Back (வங்கி கணக்கு)
+        </button>
+        <button onclick="switchTab('history')" id="tab-btn-history" class="tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 transition">
+          History (சேமித்த கணக்குகள்)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 transition-all"></div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4">
+
+    <!-- Quick KPI Strip (Visible on Master Stock & Summary) -->
+    <section id="quick-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-4">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Total Items / மொத்த வகைகள்</p>
+        <p id="kpi-items" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">0</p>
+        <p class="text-[11px] text-slate-500 mt-0.5">Active brands</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">OB Value / ஆரம்ப இருப்பு</p>
+        <p id="kpi-ob-value" class="text-lg sm:text-2xl font-extrabold text-blue-700 mt-1">₹0</p>
+        <p id="kpi-ob-btls" class="text-[11px] text-slate-500 mt-0.5">0 bottles</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">CB Value / இறுதி இருப்பு</p>
+        <p id="kpi-cb-value" class="text-lg sm:text-2xl font-extrabold text-indigo-700 mt-1">₹0</p>
+        <p id="kpi-cb-btls" class="text-[11px] text-slate-500 mt-0.5">0 bottles</p>
+      </div>
+      <div class="rounded-2xl p-3 sm:p-4 shadow-sm border border-emerald-300 bg-[#C8E6C9]">
+        <p class="text-[11px] font-bold text-[#1B5E20] uppercase tracking-wide">Sales Value / மொத்த விற்பனை</p>
+        <p id="kpi-sales-value" class="text-lg sm:text-2xl font-extrabold text-[#1B5E20] mt-1">₹0</p>
+        <p id="kpi-sales-btls" class="text-[11px] font-semibold text-[#1B5E20] mt-0.5">0 bottles sold</p>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: MASTER STOCK (இருப்பு பட்டியல்)      -->
+    <!-- ========================================== -->
+    <div id="view-stock" class="space-y-3">
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              oninput="renderStock()"
+              placeholder="Search brand name (பொருள் தேடுக)..."
+              class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl cursor-pointer select-none">
+            <input id="only-sales-toggle" type="checkbox" onchange="renderStock()" class="w-4 h-4 accent-emerald-600 rounded" />
+            <span>Sales &gt; 0 மட்டும்</span>
+          </label>
+        </div>
+
+        <!-- ML Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-1">ML:</span>
+          <div id="ml-filters" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-1">CAT:</span>
+          <div id="cat-filters" class="flex items-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Desktop Table View -->
+      <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white uppercase tracking-wider text-[11px]">
+                <th class="px-2.5 py-3 text-center w-12">Sr.No</th>
+                <th class="px-3 py-3 min-w-[180px]">Items (பொருட்கள்)</th>
+                <th class="px-2 py-3 text-center">ML</th>
+                <th class="px-2 py-3 text-right">MRP (₹)</th>
+                <th class="px-2 py-3 text-center bg-blue-900">CASE</th>
+                <th class="px-2 py-3 text-center bg-blue-900">Loose</th>
+                <th class="px-2 py-3 text-center bg-slate-700">OB</th>
+                <th class="px-2 py-3 text-center">CB</th>
+                <th class="px-2 py-3 text-center bg-[#1B5E20] text-white">SALES</th>
+                <th class="px-2.5 py-3 text-right bg-[#1B5E20] text-white">SALES VALUE</th>
+                <th class="px-2.5 py-3 text-right">OB VALUE</th>
+                <th class="px-2.5 py-3 text-right">CB VALUE</th>
+                <th class="px-2 py-3 text-center">Category</th>
+                <th class="px-2 py-3 text-center w-10">Del</th>
+              </tr>
+            </thead>
+            <tbody id="stock-table-body" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="stock-table-foot" class="bg-slate-900 text-white font-bold text-xs"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile Card View -->
+      <div id="stock-cards" class="md:hidden space-y-2.5"></div>
+
+      <p class="text-[11px] text-slate-500 text-center pt-1">
+        * Hint: `0` values are automatically hidden for clean readability. Edits are saved automatically on this device.
+      </p>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: OVERALL SUMMARY (மொத்த சுருக்கம்)   -->
+    <!-- ========================================== -->
+    <div id="view-summary" class="hidden space-y-4">
+
+      <!-- IMFL vs BEER Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+          <h2 class="text-sm font-bold">IMFL vs BEER Summary</h2>
+          <span class="text-[11px] text-slate-300">OB, CB &amp; SALES</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <th class="px-3 py-2.5 text-left">Type (வகை)</th>
+                <th class="px-3 py-2.5">OB Btls</th>
+                <th class="px-3 py-2.5">CB Btls</th>
+                <th class="px-3 py-2.5 bg-[#1B5E20] text-white">SALES Btls</th>
+                <th class="px-3 py-2.5">OB VALUE</th>
+                <th class="px-3 py-2.5">CB VALUE</th>
+                <th class="px-3 py-2.5 bg-[#1B5E20] text-white">SALES VALUE</th>
+              </tr>
+            </thead>
+            <tbody id="summary-imfl-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ML-wise Summary Table with Auto Case Rollover -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800 text-white flex flex-wrap items-center justify-between gap-1">
+          <h2 class="text-sm font-bold">ML-wise Summary (Case Rollover)</h2>
+          <span class="text-[11px] text-slate-300">180=48 | 375/325/500=24 | 750/650=12 | 1000=9</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <th class="px-3 py-2.5 text-left">ML அளவு</th>
+                <th class="px-2 py-2.5 text-center">Items</th>
+                <th class="px-2 py-2.5 text-center">BPC</th>
+                <th class="px-2 py-2.5 text-center">Raw C/L</th>
+                <th class="px-2 py-2.5 text-center bg-blue-50 text-blue-900">Final CASE</th>
+                <th class="px-2 py-2.5 text-center bg-blue-50 text-blue-900">Final Loose</th>
+                <th class="px-2.5 py-2.5">OB Btls</th>
+                <th class="px-2.5 py-2.5">CB Btls</th>
+                <th class="px-2.5 py-2.5 bg-[#1B5E20] text-white">SALES</th>
+                <th class="px-3 py-2.5 bg-[#1B5E20] text-white">SALES VAL</th>
+              </tr>
+            </thead>
+            <tbody id="summary-ml-body" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="summary-ml-foot" class="bg-slate-900 text-white font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Category-wise Summary Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 py-3 bg-slate-800 text-white flex items-center justify-between">
+          <h2 class="text-sm font-bold">Category-wise Summary (பிரிவு வாரியாக)</h2>
+          <span class="text-[11px] text-slate-300">Auto-rolled Cases</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <th class="px-3 py-2.5 text-left">Category</th>
+                <th class="px-2 py-2.5 text-center">Items</th>
+                <th class="px-2 py-2.5 text-center bg-blue-50 text-blue-900">Final CASE</th>
+                <th class="px-2 py-2.5 text-center bg-blue-50 text-blue-900">Final Loose</th>
+                <th class="px-2.5 py-2.5">OB Btls</th>
+                <th class="px-2.5 py-2.5">CB Btls</th>
+                <th class="px-2.5 py-2.5 bg-[#1B5E20] text-white">SALES</th>
+                <th class="px-3 py-2.5">CB VALUE</th>
+                <th class="px-3 py-2.5 bg-[#1B5E20] text-white">SALES VAL</th>
+              </tr>
+            </thead>
+            <tbody id="summary-cat-body" class="divide-y divide-slate-200"></tbody>
+            <tfoot id="summary-cat-foot" class="bg-slate-900 text-white font-bold"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================ -->
+    <!-- TAB 3: REMITTANCE & BUY BACK (வங்கி & பாட்டில்)  -->
+    <!-- ================================================ -->
+    <div id="view-remittance" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl mx-auto">
+
+        <!-- Remittance Amount Card (Matches user's tablet photo) -->
+        <div class="bg-white rounded-2xl shadow-md overflow-hidden border-2 border-purple-400">
+          <div class="remittance-header text-white text-center py-3 px-4">
+            <h2 class="text-base font-bold tracking-wide">Remittance Amount</h2>
+            <p class="text-[11px] text-blue-100">தினசரி வங்கி கட்ட வேண்டிய தொகை</p>
+          </div>
+          <div class="divide-y-2 divide-purple-300">
+            <!-- SALES -->
+            <div class="remittance-row flex items-center justify-between px-4 py-3.5">
+              <span class="font-bold text-slate-900 text-sm sm:text-base">SALES</span>
+              <span id="remit-sales" class="font-extrabold text-xl remittance-value-text">0</span>
+            </div>
+            <!-- UPI AMOUNT -->
+            <div class="remittance-row flex items-center justify-between px-4 py-3 gap-3">
+              <label for="input-upi" class="font-bold text-slate-900 text-sm sm:text-base shrink-0">UPI AMOUNT</label>
+              <input
+                id="input-upi"
+                type="number"
+                inputmode="numeric"
+                placeholder="0"
+                oninput="updateRemittance()"
+                class="w-36 sm:w-44 text-right font-bold text-lg text-slate-900 bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+            <!-- CARD AMOUNT -->
+            <div class="remittance-row flex items-center justify-between px-4 py-3 gap-3">
+              <label for="input-card" class="font-bold text-slate-900 text-sm sm:text-base shrink-0">CARD AMOUNT</label>
+              <input
+                id="input-card"
+                type="number"
+                inputmode="numeric"
+                placeholder="0"
+                oninput="updateRemittance()"
+                class="w-36 sm:w-44 text-right font-bold text-lg text-slate-900 bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+            <!-- BUY BACK AMOUNT -->
+            <div class="remittance-row flex items-center justify-between px-4 py-3 gap-3">
+              <label for="input-buyback-amt" class="font-bold text-slate-900 text-sm sm:text-base shrink-0">BUY BACK</label>
+              <input
+                id="input-buyback-amt"
+                type="number"
+                inputmode="numeric"
+                placeholder="0"
+                oninput="updateRemittance()"
+                class="w-36 sm:w-44 text-right font-bold text-lg text-slate-900 bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+            <!-- BANK -->
+            <div class="bg-purple-200 flex items-center justify-between px-4 py-4">
+              <span class="font-extrabold text-slate-900 text-base sm:text-lg tracking-wide">BANK</span>
+              <span id="remit-bank" class="font-extrabold text-2xl text-blue-900">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BUY BACK BOTTLE Card -->
+        <div class="bg-white rounded-2xl shadow-md overflow-hidden border-2 border-blue-400 self-start">
+          <div class="remittance-header text-white text-center py-3 px-4">
+            <h2 class="text-base font-bold tracking-wide">BUY BACK BOTTLE</h2>
+            <p class="text-[11px] text-blue-100">திரும்பப் பெற்ற பாட்டில் கணக்கு</p>
+          </div>
+          <div class="divide-y divide-slate-300 bg-slate-50">
+            <!-- SALES BOTTLE -->
+            <div class="flex items-center justify-between px-4 py-4">
+              <span class="font-bold text-slate-800 text-sm sm:text-base">SALES BOTTLE</span>
+              <span id="bb-sales-btl" class="font-extrabold text-xl text-slate-900">0</span>
+            </div>
+            <!-- BUY BACK BOTTLE INPUT -->
+            <div class="flex items-center justify-between px-4 py-3.5 gap-3">
+              <label for="input-buyback-btl" class="font-bold text-slate-800 text-sm sm:text-base shrink-0">BUY BACK BOTTLE</label>
+              <input
+                id="input-buyback-btl"
+                type="number"
+                inputmode="numeric"
+                placeholder="0"
+                oninput="updateRemittance()"
+                class="w-32 sm:w-36 text-right font-bold text-lg text-slate-900 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              />
+            </div>
+            <!-- BALANCE -->
+            <div class="bg-blue-50 flex items-center justify-between px-4 py-4">
+              <span class="font-extrabold text-blue-900 text-base sm:text-lg">BALANCE</span>
+              <span id="bb-balance-btl" class="font-extrabold text-2xl text-blue-900">0</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ================================================ -->
+    <!-- TAB 4: HISTORY (சேமித்த தினசரி கணக்குகள்)        -->
+    <!-- ================================================ -->
+    <div id="view-history" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Saved Daily Reports (சேமித்த கணக்குகள்)</h2>
+          <p class="text-xs text-slate-500">இந்த போனில் சேமிக்கப்பட்ட அன்றாட விற்பனை &amp; இருப்பு அறிக்கைகள்</p>
+        </div>
+        <button onclick="saveDailyStockReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow">
+          + Save Today (இன்றைய கணக்கை சேமி)
+        </button>
+      </div>
+      <div id="history-list" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-700 z-30 flex justify-around py-1.5 px-1">
+    <button onclick="switchTab('stock')" id="mob-tab-stock" class="mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-semibold transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+      <span>Stock</span>
+    </button>
+    <button onclick="switchTab('summary')" id="mob-tab-summary" class="mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-semibold transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
+      </svg>
+      <span>Summary</span>
+    </button>
+    <button onclick="switchTab('remittance')" id="mob-tab-remittance" class="mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-semibold transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 10v2m9-6a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>Bank</span>
+    </button>
+    <button onclick="switchTab('history')" id="mob-tab-history" class="mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-semibold transition">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>History</span>
+    </button>
+  </nav>
+
+  <!-- Add New Brand Modal -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm sm:text-base">Add New Brand (புதிய சரக்கு சேர்க்க)</h3>
+        <button onclick="closeAddModal()" class="text-slate-300 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form onsubmit="submitNewBrand(event)" class="p-5 space-y-3.5 text-sm">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Brand Name (பொருளின் பெயர்)</label>
+            <input id="new-name" type="text" required placeholder="e.g. OLD MONK RUM" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">S.No (இடம்)</label>
+            <input id="new-srno" type="number" min="1" placeholder="கடைசி" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ML Size</label>
+            <select id="new-ml" onchange="autoFillNewCategory()" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="180ml">180ml (48/case)</option>
+              <option value="375ml">375ml (24/case)</option>
+              <option value="750ml">750ml (12/case)</option>
+              <option value="1000ml">1000ml (9/case)</option>
+              <option value="325ml">325ml (24/case)</option>
+              <option value="500ml">500ml (24/case)</option>
+              <option value="650ml">650ml (12/case)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+            <select id="new-cat" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="PREMIUM">PREMIUM</option>
+              <option value="BEER">BEER</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">MRP (₹)</label>
+            <input id="new-mrp" type="number" required min="1" placeholder="180" oninput="autoFillNewCategory()" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">OB (Bottles)</label>
+            <input id="new-ob" type="number" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">CASE (CB)</label>
+            <input id="new-case" type="number" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Loose (CB)</label>
+            <input id="new-loose" type="number" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 rounded-xl transition">Cancel</button>
+          <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl transition shadow">Add Brand</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Photo Scan (OCR) Review Modal -->
+  <div id="scan-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-sm sm:text-base">Photo Stock Scan (போட்டோ ஸ்கேன்)</h3>
+          <p id="scan-status" class="text-[11px] text-slate-300">போட்டோவைப் படித்துக்கொண்டிருக்கிறது...</p>
+        </div>
+        <button onclick="closeScanModal()" class="text-slate-300 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="scan-progress-wrap" class="px-4 py-4 space-y-2">
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="scan-progress-bar" class="bg-pink-600 h-2.5 rounded-full transition-all" style="width: 5%"></div>
+        </div>
+        <p id="scan-progress-text" class="text-xs text-slate-600 text-center">தயவுசெய்து சில வினாடிகள் காத்திருக்கவும்...</p>
+      </div>
+
+      <div id="scan-results-wrap" class="hidden flex-1 overflow-y-auto p-4 space-y-3">
+        <p class="text-[11px] text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          * கீழே படிக்கப்பட்ட விவரங்களைச் சரிபார்த்து, தேவைப்பட்டால் எண்களைத் திருத்திவிட்டு <b>"Add to Stock"</b> அழுத்தவும்.
+        </p>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold">
+                <th class="px-2 py-2">Item Name</th>
+                <th class="px-2 py-2 text-center">ML</th>
+                <th class="px-2 py-2 text-right">MRP</th>
+                <th class="px-2 py-2 text-center">CASE</th>
+                <th class="px-2 py-2 text-center">Loose</th>
+                <th class="px-2 py-2 text-center">Del</th>
+              </tr>
+            </thead>
+            <tbody id="scan-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="scan-footer" class="hidden bg-slate-50 border-t border-slate-200 px-4 py-3 flex gap-2 shrink-0">
+        <button onclick="closeScanModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 rounded-xl text-sm">Cancel</button>
+        <button onclick="commitScannedItems()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-xl text-sm shadow">Add to Stock (சேர்)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal (No browser confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 class="font-bold text-base text-slate-900">Reset Sample Data?</h3>
+      <p class="text-xs text-slate-600">This will restore the default Liquor Stock List sample rows and clear your local edits. (முதல் நிலைத் தரவுகளுக்கு மாற்றப்படும்.)</p>
+      <div class="flex gap-2">
+        <button onclick="document.getElementById('reset-modal').classList.add('hidden')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2 rounded-xl text-sm">Cancel</button>
+        <button onclick="executeReset()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 rounded-xl text-sm">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Bottles per case mapping
+    const BPC_MAP = {
+      '180ml': 48,
+      '375ml': 24,
+      '750ml': 12,
+      '1000ml': 9,
+      '325ml': 24,
+      '500ml': 24,
+      '650ml': 12
+    };
+
+    const ML_ORDER = ['180ml', '375ml', '750ml', '1000ml', '325ml', '500ml', '650ml'];
+    const CAT_ORDER = ['LOW', 'MEDIUM', 'PREMIUM', 'BEER'];
+
+    const ML_COLOR_CLASS = {
+      '180ml': 'ml-180',
+      '375ml': 'ml-375',
+      '750ml': 'ml-750',
+      '1000ml': 'ml-1000',
+      '325ml': 'ml-325',
+      '500ml': 'ml-500',
+      '650ml': 'ml-650'
+    };
+
+    // Representative sample data from user's Liquor Stock List
+    const DEFAULT_ITEMS = [
+      { id: 1, name: 'BRIHANS S G B', ml: '180ml', mrp: 150, cases: 15, loose: 20, ob: 744, category: 'LOW' },
+      { id: 2, name: 'MC L O B', ml: '180ml', mrp: 180, cases: 8, loose: 12, ob: 400, category: 'MEDIUM' },
+      { id: 3, name: 'OLD M G R S P', ml: '180ml', mrp: 180, cases: 6, loose: 10, ob: 302, category: 'MEDIUM' },
+      { id: 4, name: 'MGM G V', ml: '180ml', mrp: 150, cases: 12, loose: 8, ob: 584, category: 'LOW' },
+      { id: 5, name: 'RED S C F W', ml: '180ml', mrp: 240, cases: 4, loose: 15, ob: 215, category: 'PREMIUM' },
+      { id: 6, name: 'SEAMENS P C B', ml: '180ml', mrp: 220, cases: 3, loose: 18, ob: 168, category: 'PREMIUM' },
+      { id: 7, name: 'GOLDEN C D B', ml: '180ml', mrp: 140, cases: 10, loose: 5, ob: 485, category: 'LOW' },
+      { id: 8, name: 'DIAMOND B', ml: '180ml', mrp: 150, cases: 11, loose: 14, ob: 542, category: 'LOW' },
+      { id: 9, name: 'BRITISH E P M', ml: '375ml', mrp: 290, cases: 10, loose: 6, ob: 256, category: 'LOW' },
+      { id: 10, name: 'JET B', ml: '375ml', mrp: 290, cases: 8, loose: 10, ob: 214, category: 'LOW' },
+      { id: 11, name: '1848 P X B', ml: '750ml', mrp: 920, cases: 2, loose: 0, ob: 24, category: 'PREMIUM' },
+      { id: 12, name: 'ARISTOCRAT P V', ml: '750ml', mrp: 690, cases: 1, loose: 0, ob: 12, category: 'MEDIUM' },
+      { id: 13, name: 'ARIZONA P A V', ml: '750ml', mrp: 920, cases: 3, loose: 0, ob: 36, category: 'PREMIUM' },
+      { id: 14, name: 'BLACK PT S S', ml: '650ml', mrp: 170, cases: 18, loose: 4, ob: 232, category: 'BEER' },
+      { id: 15, name: 'KINGFISHER M S', ml: '650ml', mrp: 160, cases: 25, loose: 6, ob: 330, category: 'BEER' },
+      { id: 16, name: 'SNJ 1 D S S B', ml: '650ml', mrp: 160, cases: 20, loose: 2, ob: 266, category: 'BEER' }
+    ];
+
+    const STORAGE_KEY = 'tasmac_liquor_stock_v1';
+    const REMIT_KEY = 'tasmac_remittance_v1';
+    const HISTORY_KEY = 'tasmac_daily_history_v1';
+
+    let items = [];
+    let remittance = { upi: 0, card: 0, buyBackAmt: 0, buyBackBtl: 0 };
+    let activeTab = 'stock';
+    let filterML = 'All';
+    let filterCat = 'All';
+
+    // Load data from localStorage safely
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        items = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        items = items.map(it => ({ ...it, category: getAutoCategory(it.ml, it.mrp) }));
+        const savedRemit = localStorage.getItem(REMIT_KEY);
+        if (savedRemit) {
+          remittance = JSON.parse(savedRemit);
+        }
+      } catch (e) {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+      document.getElementById('input-upi').value = remittance.upi || '';
+      document.getElementById('input-card').value = remittance.card || '';
+      document.getElementById('input-buyback-amt').value = remittance.buyBackAmt || '';
+      document.getElementById('input-buyback-btl').value = remittance.buyBackBtl || '';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        localStorage.setItem(REMIT_KEY, JSON.stringify(remittance));
+      } catch (e) {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    function getBPC(ml) {
+      return BPC_MAP[ml] || 12;
+    }
+
+    // Auto-calculate Category based on ML and MRP rules
+    function getAutoCategory(ml, mrp) {
+      const m = (ml || '').toLowerCase().trim();
+      const price = Number(mrp) || 0;
+      if (m === '325ml' || m === '500ml' || m === '650ml') return 'BEER';
+      if (m === '180ml') {
+        if (price <= 150) return 'LOW';
+        if (price <= 200) return 'MEDIUM';
+        return 'PREMIUM';
+      }
+      if (m === '375ml') {
+        if (price <= 300) return 'LOW';
+        if (price <= 400) return 'MEDIUM';
+        return 'PREMIUM';
+      }
+      if (m === '750ml') {
+        if (price <= 600) return 'LOW';
+        if (price <= 800) return 'MEDIUM';
+        return 'PREMIUM';
+      }
+      return 'PREMIUM';
+    }
+
+    // Calculate derived values for a single item
+    function calcItem(item) {
+      const bpc = getBPC(item.ml);
+      const cases = Number(item.cases) || 0;
+      const loose = Number(item.loose) || 0;
+      const ob = Number(item.ob) || 0;
+      const mrp = Number(item.mrp) || 0;
+      const cb = (cases * bpc) + loose;
+      const sales = ob - cb;
+      return {
+        bpc,
+        cases,
+        loose,
+        ob,
+        mrp,
+        cb,
+        sales,
+        obValue: ob * mrp,
+        cbValue: cb * mrp,
+        salesValue: sales * mrp
+      };
+    }
+
+    // Format number hiding 0 cleanly
+    function fmtHideZero(num, isCurrency = false) {
+      if (!num || num === 0) return '';
+      return isCurrency ? '₹' + num.toLocaleString('en-IN') : num.toLocaleString('en-IN');
+    }
+
+    function fmtNum(num, isCurrency = false) {
+      const n = Number(num) || 0;
+      return isCurrency ? '₹' + n.toLocaleString('en-IN') : n.toLocaleString('en-IN');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // Tab switching
+    function switchTab(tab) {
+      activeTab = tab;
+      ['stock', 'summary', 'remittance', 'history'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const mob = document.getElementById(`mob-tab-${t}`);
+        if (btn) {
+          btn.className = t === tab
+            ? 'tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 border-emerald-400 text-white bg-slate-900/50 transition'
+            : 'tab-btn px-5 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-300 hover:text-white transition';
+        }
+        if (mob) {
+          mob.className = t === tab
+            ? 'mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-bold text-emerald-400 bg-slate-800 transition'
+            : 'mob-tab flex-1 flex flex-col items-center py-1 rounded-xl text-[11px] font-semibold text-slate-400 transition';
+        }
+      });
+      document.getElementById('quick-kpi').classList.toggle('hidden', tab === 'remittance' || tab === 'history');
+      if (tab === 'summary') renderSummary();
+      if (tab === 'remittance') updateRemittance();
+      if (tab === 'history') renderHistory();
+    }
+
+    // Build ML & Category Filter Pills
+    function renderFilters() {
+      const mlWrap = document.getElementById('ml-filters');
+      mlWrap.innerHTML = ['All', ...ML_ORDER].map(ml => {
+        const active = filterML === ml;
+        return `<button onclick="setFilterML('${ml}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">${ml}</button>`;
+      }).join('');
+
+      const catWrap = document.getElementById('cat-filters');
+      catWrap.innerHTML = ['All', ...CAT_ORDER].map(cat => {
+        const active = filterCat === cat;
+        return `<button onclick="setFilterCat('${cat}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 border transition ${active ? 'bg-blue-700 text-white border-blue-700' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function setFilterML(ml) {
+      filterML = ml;
+      renderFilters();
+      renderStock();
+    }
+
+    function setFilterCat(cat) {
+      filterCat = cat;
+      renderFilters();
+      renderStock();
+    }
+
+    // Update KPI cards from all items
+    function updateKPIs() {
+      let totalOb = 0, totalCb = 0, totalSales = 0;
+      let totalObVal = 0, totalCbVal = 0, totalSalesVal = 0;
+
+      items.forEach(item => {
+        const c = calcItem(item);
+        totalOb += c.ob;
+        totalCb += c.cb;
+        totalSales += c.sales;
+        totalObVal += c.obValue;
+        totalCbVal += c.cbValue;
+        totalSalesVal += c.salesValue;
+      });
+
+      document.getElementById('kpi-items').textContent = items.length;
+      document.getElementById('kpi-ob-value').textContent = fmtNum(totalObVal, true);
+      document.getElementById('kpi-ob-btls').textContent = `${fmtNum(totalOb)} bottles`;
+      document.getElementById('kpi-cb-value').textContent = fmtNum(totalCbVal, true);
+      document.getElementById('kpi-cb-btls').textContent = `${fmtNum(totalCb)} bottles`;
+      document.getElementById('kpi-sales-value').textContent = fmtNum(totalSalesVal, true);
+      document.getElementById('kpi-sales-btls').textContent = `${fmtNum(totalSales)} bottles sold`;
+
+      return { totalOb, totalCb, totalSales, totalObVal, totalCbVal, totalSalesVal };
+    }
+
+    // Inline edit handler
+    function updateField(id, field, value) {
+      const idx = items.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      items[idx][field] = value === '' ? 0 : Math.max(0, Number(value));
+      if (field === 'mrp') {
+        items[idx].category = getAutoCategory(items[idx].ml, items[idx].mrp);
+      }
+      saveState();
+      updateKPIs();
+      updateRemittance();
+      // Re-render only computed cells smoothly by calling renderStock
+      renderStock(true);
+    }
+
+    function deleteBrand(id) {
+      items = items.filter(x => x.id !== id);
+      saveState();
+      renderStock();
+      showToast('Brand removed');
+    }
+
+    // Render Master Stock Table (Desktop) & Cards (Mobile)
+    function renderStock() {
+      const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const onlySales = document.getElementById('only-sales-toggle').checked;
+
+      const filtered = items.filter(item => {
+        if (filterML !== 'All' && item.ml !== filterML) return false;
+        if (filterCat !== 'All' && item.category !== filterCat) return false;
+        if (query && !item.name.toLowerCase().includes(query)) return false;
+        if (onlySales && calcItem(item).sales <= 0) return false;
+        return true;
+      });
+
+      let fCases = 0, fLoose = 0, fOb = 0, fCb = 0, fSales = 0, fObVal = 0, fCbVal = 0, fSalesVal = 0;
+
+      // Desktop Table
+      const tbody = document.getElementById('stock-table-body');
+      tbody.innerHTML = filtered.map((item, i) => {
+        const c = calcItem(item);
+        fCases += c.cases;
+        fLoose += c.loose;
+        fOb += c.ob;
+        fCb += c.cb;
+        fSales += c.sales;
+        fObVal += c.obValue;
+        fCbVal += c.cbValue;
+        fSalesVal += c.salesValue;
+
+        const rowClass = ML_COLOR_CLASS[item.ml] || 'bg-white';
+        const salesClass = c.sales > 0 ? 'sales-highlight' : '';
+
+        return `
+          <tr class="${rowClass} hover:brightness-95 transition">
+            <td class="px-2 py-2 text-center font-semibold">${i + 1}</td>
+            <td class="px-3 py-2 font-bold">${item.name}</td>
+            <td class="px-2 py-2 text-center font-semibold">${item.ml}</td>
+            <td class="px-1.5 py-1.5 text-right">
+              <input type="number" inputmode="numeric" value="${item.mrp || ''}" onchange="updateField(${item.id}, 'mrp', this.value)" class="w-16 text-right font-semibold bg-white/80 border border-slate-400/50 rounded-md px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" inputmode="numeric" value="${item.cases || ''}" onchange="updateField(${item.id}, 'cases', this.value)" class="w-14 text-center font-bold bg-white border border-blue-400 rounded-md px-1 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" inputmode="numeric" value="${item.loose || ''}" onchange="updateField(${item.id}, 'loose', this.value)" class="w-14 text-center font-bold bg-white border border-blue-400 rounded-md px-1 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </td>
+            <td class="px-1.5 py-1.5 text-center">
+              <input type="number" inputmode="numeric" value="${item.ob || ''}" onchange="updateField(${item.id}, 'ob', this.value)" class="w-16 text-center font-semibold bg-white/90 border border-slate-400 rounded-md px-1 py-1 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            </td>
+            <td class="px-2 py-2 text-center font-bold">${fmtHideZero(c.cb)}</td>
+            <td class="px-2 py-2 text-center ${salesClass}">${fmtHideZero(c.sales)}</td>
+            <td class="px-2.5 py-2 text-right ${salesClass}">${fmtHideZero(c.salesValue, true)}</td>
+            <td class="px-2.5 py-2 text-right">${fmtHideZero(c.obValue, true)}</td>
+            <td class="px-2.5 py-2 text-right font-medium">${fmtHideZero(c.cbValue, true)}</td>
+            <td class="px-2 py-2 text-center font-bold text-[10px]">${item.category}</td>
+            <td class="px-2 py-2 text-center">
+              <button onclick="deleteBrand(${item.id})" class="text-slate-700 hover:text-rose-700 p-1 rounded" title="Delete">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('stock-table-foot').innerHTML = `
+        <tr>
+          <td colspan="4" class="px-3 py-3 text-right uppercase">Total (${filtered.length} items)</td>
+          <td class="px-2 py-3 text-center">${fmtNum(fCases)}</td>
+          <td class="px-2 py-3 text-center">${fmtNum(fLoose)}</td>
+          <td class="px-2 py-3 text-center">${fmtNum(fOb)}</td>
+          <td class="px-2 py-3 text-center">${fmtNum(fCb)}</td>
+          <td class="px-2 py-3 text-center text-emerald-300">${fmtNum(fSales)}</td>
+          <td class="px-2.5 py-3 text-right text-emerald-300">${fmtNum(fSalesVal, true)}</td>
+          <td class="px-2.5 py-3 text-right">${fmtNum(fObVal, true)}</td>
+          <td class="px-2.5 py-3 text-right">${fmtNum(fCbVal, true)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+
+      // Mobile Cards
+      const cardsWrap = document.getElementById('stock-cards');
+      if (filtered.length === 0) {
+        cardsWrap.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-slate-500 border border-slate-200">No items match your filter.</div>`;
+      } else {
+        cardsWrap.innerHTML = filtered.map((item, i) => {
+          const c = calcItem(item);
+          const rowClass = ML_COLOR_CLASS[item.ml] || 'bg-white';
+          const salesBadge = c.sales > 0
+            ? `<span class="sales-highlight px-2.5 py-1 rounded-lg text-xs">SALES: ${c.sales} (${fmtNum(c.salesValue, true)})</span>`
+            : `<span class="bg-white/70 text-slate-600 px-2 py-1 rounded-lg text-[11px] font-medium">No Sales</span>`;
+
+          return `
+            <div class="${rowClass} rounded-2xl p-3 shadow-sm border border-slate-300/60 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-bold bg-white/80 px-1.5 py-0.5 rounded">#${i + 1}</span>
+                    <h3 class="font-extrabold text-sm leading-tight">${item.name}</h3>
+                  </div>
+                  <p class="text-[11px] font-semibold mt-1 opacity-90">${item.ml} • ${item.category} • MRP ₹${item.mrp}</p>
+                </div>
+                <button onclick="deleteBrand(${item.id})" class="text-slate-700 hover:text-rose-700 p-1 bg-white/60 rounded-lg">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-white/85 rounded-xl p-1.5 text-center border border-blue-300">
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase">CASE</label>
+                  <input type="number" inputmode="numeric" value="${item.cases || ''}" onchange="updateField(${item.id}, 'cases', this.value)" class="w-full text-center font-extrabold text-sm bg-transparent focus:outline-none" />
+                </div>
+                <div class="bg-white/85 rounded-xl p-1.5 text-center border border-blue-300">
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase">Loose</label>
+                  <input type="number" inputmode="numeric" value="${item.loose || ''}" onchange="updateField(${item.id}, 'loose', this.value)" class="w-full text-center font-extrabold text-sm bg-transparent focus:outline-none" />
+                </div>
+                <div class="bg-white/85 rounded-xl p-1.5 text-center border border-slate-300">
+                  <label class="block text-[10px] font-bold text-slate-600 uppercase">OB</label>
+                  <input type="number" inputmode="numeric" value="${item.ob || ''}" onchange="updateField(${item.id}, 'ob', this.value)" class="w-full text-center font-extrabold text-sm bg-transparent focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-0.5 text-xs">
+                <span class="font-bold">CB: ${fmtNum(c.cb)} <span class="font-normal opacity-80">(${fmtNum(c.cbValue, true)})</span></span>
+                ${salesBadge}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateKPIs();
+    }
+
+    // Render Summary Tab Tables
+    function renderSummary() {
+      // 1. IMFL vs BEER
+      let imfl = { ob: 0, cb: 0, sales: 0, obVal: 0, cbVal: 0, salesVal: 0 };
+      let beer = { ob: 0, cb: 0, sales: 0, obVal: 0, cbVal: 0, salesVal: 0 };
+
+      items.forEach(item => {
+        const c = calcItem(item);
+        const target = item.category === 'BEER' ? beer : imfl;
+        target.ob += c.ob;
+        target.cb += c.cb;
+        target.sales += c.sales;
+        target.obVal += c.obValue;
+        target.cbVal += c.cbValue;
+        target.salesVal += c.salesValue;
+      });
+
+      const tot = {
+        ob: imfl.ob + beer.ob,
+        cb: imfl.cb + beer.cb,
+        sales: imfl.sales + beer.sales,
+        obVal: imfl.obVal + beer.obVal,
+        cbVal: imfl.cbVal + beer.cbVal,
+        salesVal: imfl.salesVal + beer.salesVal
+      };
+
+      document.getElementById('summary-imfl-body').innerHTML = `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 text-left font-bold text-slate-900">IMFL</td>
+          <td class="px-3 py-2.5">${fmtNum(imfl.ob)}</td>
+          <td class="px-3 py-2.5">${fmtNum(imfl.cb)}</td>
+          <td class="px-3 py-2.5 sales-highlight">${fmtNum(imfl.sales)}</td>
+          <td class="px-3 py-2.5">${fmtNum(imfl.obVal, true)}</td>
+          <td class="px-3 py-2.5">${fmtNum(imfl.cbVal, true)}</td>
+          <td class="px-3 py-2.5 sales-highlight">${fmtNum(imfl.salesVal, true)}</td>
+        </tr>
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 text-left font-bold text-slate-900">BEER</td>
+          <td class="px-3 py-2.5">${fmtNum(beer.ob)}</td>
+          <td class="px-3 py-2.5">${fmtNum(beer.cb)}</td>
+          <td class="px-3 py-2.5 sales-highlight">${fmtNum(beer.sales)}</td>
+          <td class="px-3 py-2.5">${fmtNum(beer.obVal, true)}</td>
+          <td class="px-3 py-2.5">${fmtNum(beer.cbVal, true)}</td>
+          <td class="px-3 py-2.5 sales-highlight">${fmtNum(beer.salesVal, true)}</td>
+        </tr>
+        <tr class="bg-slate-900 text-white font-bold">
+          <td class="px-3 py-2.5 text-left">TOTAL</td>
+          <td class="px-3 py-2.5">${fmtNum(tot.ob)}</td>
+          <td class="px-3 py-2.5">${fmtNum(tot.cb)}</td>
+          <td class="px-3 py-2.5 text-emerald-300">${fmtNum(tot.sales)}</td>
+          <td class="px-3 py-2.5">${fmtNum(tot.obVal, true)}</td>
+          <td class="px-3 py-2.5">${fmtNum(tot.cbVal, true)}</td>
+          <td class="px-3 py-2.5 text-emerald-300">${fmtNum(tot.salesVal, true)}</td>
+        </tr>
+      `;
+
+      // 2. ML-wise Summary with automatic Case Rollover
+      let mlSum = { items: 0, rawC: 0, rawL: 0, finC: 0, finL: 0, ob: 0, cb: 0, sales: 0, salesVal: 0 };
+      const mlRows = ML_ORDER.map(ml => {
+        const subset = items.filter(x => x.ml === ml);
+        const bpc = getBPC(ml);
+        let rawC = 0, rawL = 0, ob = 0, cb = 0, sales = 0, salesVal = 0;
+        subset.forEach(item => {
+          const c = calcItem(item);
+          rawC += c.cases;
+          rawL += c.loose;
+          ob += c.ob;
+          cb += c.cb;
+          sales += c.sales;
+          salesVal += c.salesValue;
+        });
+        const finC = rawC + Math.floor(rawL / bpc);
+        const finL = rawL % bpc;
+
+        mlSum.items += subset.length;
+        mlSum.rawC += rawC;
+        mlSum.rawL += rawL;
+        mlSum.finC += finC;
+        mlSum.finL += finL;
+        mlSum.ob += ob;
+        mlSum.cb += cb;
+        mlSum.sales += sales;
+        mlSum.salesVal += salesVal;
+
+        return `
+          <tr class="${ML_COLOR_CLASS[ml]}">
+            <td class="px-3 py-2.5 text-left font-bold">${ml}</td>
+            <td class="px-2 py-2.5 text-center">${subset.length}</td>
+            <td class="px-2 py-2.5 text-center">${bpc}</td>
+            <td class="px-2 py-2.5 text-center opacity-80">${rawC} / ${rawL}</td>
+            <td class="px-2 py-2.5 text-center font-extrabold bg-white/40">${finC}</td>
+            <td class="px-2 py-2.5 text-center font-extrabold bg-white/40">${finL}</td>
+            <td class="px-2.5 py-2.5">${fmtNum(ob)}</td>
+            <td class="px-2.5 py-2.5">${fmtNum(cb)}</td>
+            <td class="px-2.5 py-2.5 ${sales > 0 ? 'sales-highlight' : ''}">${fmtNum(sales)}</td>
+            <td class="px-3 py-2.5 ${sales > 0 ? 'sales-highlight' : ''}">${fmtNum(salesVal, true)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('summary-ml-body').innerHTML = mlRows;
+      document.getElementById('summary-ml-foot').innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5 text-left">TOTAL</td>
+          <td class="px-2 py-2.5 text-center">${mlSum.items}</td>
+          <td class="px-2 py-2.5 text-center">—</td>
+          <td class="px-2 py-2.5 text-center">${mlSum.rawC} / ${mlSum.rawL}</td>
+          <td class="px-2 py-2.5 text-center text-blue-300">${mlSum.finC}</td>
+          <td class="px-2 py-2.5 text-center text-blue-300">${mlSum.finL}</td>
+          <td class="px-2.5 py-2.5">${fmtNum(mlSum.ob)}</td>
+          <td class="px-2.5 py-2.5">${fmtNum(mlSum.cb)}</td>
+          <td class="px-2.5 py-2.5 text-emerald-300">${fmtNum(mlSum.sales)}</td>
+          <td class="px-3 py-2.5 text-emerald-300">${fmtNum(mlSum.salesVal, true)}</td>
+        </tr>
+      `;
+
+      // 3. Category-wise Summary (with rolled-over CASE / Loose per ML inside each category)
+      let catSum = { items: 0, finC: 0, finL: 0, ob: 0, cb: 0, sales: 0, cbVal: 0, salesVal: 0 };
+      const catRows = CAT_ORDER.map(cat => {
+        const subset = items.filter(x => x.category === cat);
+        let finC = 0, finL = 0, ob = 0, cb = 0, sales = 0, cbVal = 0, salesVal = 0;
+
+        // Rollover separately per ML inside this category
+        ML_ORDER.forEach(ml => {
+          const mlSub = subset.filter(x => x.ml === ml);
+          if (mlSub.length === 0) return;
+          const bpc = getBPC(ml);
+          let rc = 0, rl = 0;
+          mlSub.forEach(item => {
+            const c = calcItem(item);
+            rc += c.cases;
+            rl += c.loose;
+            ob += c.ob;
+            cb += c.cb;
+            sales += c.sales;
+            cbVal += c.cbValue;
+            salesVal += c.salesValue;
+          });
+          finC += rc + Math.floor(rl / bpc);
+          finL += rl % bpc;
+        });
+
+        catSum.items += subset.length;
+        catSum.finC += finC;
+        catSum.finL += finL;
+        catSum.ob += ob;
+        catSum.cb += cb;
+        catSum.sales += sales;
+        catSum.cbVal += cbVal;
+        catSum.salesVal += salesVal;
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 text-left font-bold text-slate-900">${cat}</td>
+            <td class="px-2 py-2.5 text-center">${subset.length}</td>
+            <td class="px-2 py-2.5 text-center font-bold bg-blue-50/70 text-blue-900">${finC}</td>
+            <td class="px-2 py-2.5 text-center font-bold bg-blue-50/70 text-blue-900">${finL}</td>
+            <td class="px-2.5 py-2.5">${fmtNum(ob)}</td>
+            <td class="px-2.5 py-2.5">${fmtNum(cb)}</td>
+            <td class="px-2.5 py-2.5 ${sales > 0 ? 'sales-highlight' : ''}">${fmtNum(sales)}</td>
+            <td class="px-3 py-2.5">${fmtNum(cbVal, true)}</td>
+            <td class="px-3 py-2.5 ${sales > 0 ? 'sales-highlight' : ''}">${fmtNum(salesVal, true)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('summary-cat-body').innerHTML = catRows;
+      document.getElementById('summary-cat-foot').innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5 text-left">TOTAL</td>
+          <td class="px-2 py-2.5 text-center">${catSum.items}</td>
+          <td class="px-2 py-2.5 text-center text-blue-300">${catSum.finC}</td>
+          <td class="px-2 py-2.5 text-center text-blue-300">${catSum.finL}</td>
+          <td class="px-2.5 py-2.5">${fmtNum(catSum.ob)}</td>
+          <td class="px-2.5 py-2.5">${fmtNum(catSum.cb)}</td>
+          <td class="px-2.5 py-2.5 text-emerald-300">${fmtNum(catSum.sales)}</td>
+          <td class="px-3 py-2.5">${fmtNum(catSum.cbVal, true)}</td>
+          <td class="px-3 py-2.5 text-emerald-300">${fmtNum(catSum.salesVal, true)}</td>
+        </tr>
+      `;
+    }
+
+    // Update Remittance & Buy Back Calculations
+    function updateRemittance() {
+      const totals = updateKPIs();
+      const upi = Number(document.getElementById('input-upi').value) || 0;
+      const card = Number(document.getElementById('input-card').value) || 0;
+      const buyBackAmt = Number(document.getElementById('input-buyback-amt').value) || 0;
+      const buyBackBtl = Number(document.getElementById('input-buyback-btl').value) || 0;
+
+      remittance = { upi, card, buyBackAmt, buyBackBtl };
+      saveState();
+
+      const bank = totals.totalSalesVal - (upi + card + buyBackAmt);
+      const balanceBtl = totals.totalSales - buyBackBtl;
+
+      document.getElementById('remit-sales').textContent = fmtNum(totals.totalSalesVal);
+      document.getElementById('remit-bank').textContent = fmtNum(bank);
+      document.getElementById('bb-sales-btl').textContent = fmtNum(totals.totalSales);
+      document.getElementById('bb-balance-btl').textContent = fmtNum(balanceBtl);
+    }
+
+    // Modal controls
+    function autoFillNewCategory() {
+      const ml = document.getElementById('new-ml').value;
+      const mrp = document.getElementById('new-mrp').value;
+      document.getElementById('new-cat').value = getAutoCategory(ml, mrp);
+    }
+
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+      document.getElementById('new-name').focus();
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function submitNewBrand(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-name').value.trim().toUpperCase();
+      const ml = document.getElementById('new-ml').value;
+      const category = document.getElementById('new-cat').value;
+      const mrp = Number(document.getElementById('new-mrp').value) || 0;
+      const ob = Number(document.getElementById('new-ob').value) || 0;
+      const cases = Number(document.getElementById('new-case').value) || 0;
+      const loose = Number(document.getElementById('new-loose').value) || 0;
+
+      const srInput = document.getElementById('new-srno').value;
+      const nextId = items.length ? Math.max(...items.map(x => x.id)) + 1 : 1;
+      const newItem = { id: nextId, name, ml, mrp, cases, loose, ob, category };
+
+      let insertedAt = items.length + 1;
+      if (srInput && Number(srInput) >= 1) {
+        const targetIdx = Math.min(Math.max(0, Math.floor(Number(srInput)) - 1), items.length);
+        items.splice(targetIdx, 0, newItem);
+        insertedAt = targetIdx + 1;
+      } else {
+        items.push(newItem);
+      }
+
+      saveState();
+      closeAddModal();
+      e.target.reset();
+      renderStock();
+      if (activeTab === 'summary') renderSummary();
+      updateRemittance();
+      showToast(`Added ${name} (${ml}) at S.No ${insertedAt}`);
+    }
+
+    function confirmReset() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function executeReset() {
+      items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      remittance = { upi: 0, card: 0, buyBackAmt: 0, buyBackBtl: 0 };
+      document.getElementById('input-upi').value = '';
+      document.getElementById('input-card').value = '';
+      document.getElementById('input-buyback-amt').value = '';
+      document.getElementById('input-buyback-btl').value = '';
+      saveState();
+      document.getElementById('reset-modal').classList.add('hidden');
+      renderStock();
+      renderSummary();
+      updateRemittance();
+      showToast('Sample data restored');
+    }
+
+    // Export updated data to CSV for easy Google Sheets import
+    function exportCSV() {
+      const headers = ['sr.no', 'Items', 'ML', 'MRP', 'CASE', 'Loose', 'OB', 'CB', 'SALES', 'SALES VALUE', 'OB VALUE', 'CB VALUE', 'Category'];
+      const rows = items.map((item, i) => {
+        const c = calcItem(item);
+        return [
+          i + 1,
+          `"${item.name.replace(/"/g, '""')}"`,
+          item.ml,
+          c.mrp,
+          c.cases,
+          c.loose,
+          c.ob,
+          c.cb,
+          c.sales,
+          c.salesValue,
+          c.obValue,
+          c.cbValue,
+          item.category
+        ].join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Liquor_Stock_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported for Google Sheets!');
+    }
+
+    // Export Daily Sales Report (Sales > 0 + Remittance & Buy Back)
+    function exportDailyReportCSV() {
+      const today = new Date().toISOString().slice(0, 10);
+      const soldItems = items.filter(item => calcItem(item).sales > 0);
+      if (soldItems.length === 0) {
+        showToast('இன்று விற்பனை (Sales > 0) எதுவும் இல்லை!');
+        return;
+      }
+
+      const headers = ['sr.no', 'Items', 'ML', 'MRP', 'OB', 'CB', 'SALES', 'SALES VALUE', 'Category'];
+      let totalSalesBtls = 0;
+      let totalSalesVal = 0;
+
+      const rows = soldItems.map((item, i) => {
+        const c = calcItem(item);
+        totalSalesBtls += c.sales;
+        totalSalesVal += c.salesValue;
+        return [
+          i + 1,
+          `"${item.name.replace(/"/g, '""')}"`,
+          item.ml,
+          c.mrp,
+          c.ob,
+          c.cb,
+          c.sales,
+          c.salesValue,
+          item.category
+        ].join(',');
+      });
+
+      const upi = Number(remittance.upi) || 0;
+      const card = Number(remittance.card) || 0;
+      const buyBackAmt = Number(remittance.buyBackAmt) || 0;
+      const buyBackBtl = Number(remittance.buyBackBtl) || 0;
+      const bank = totalSalesVal - (upi + card + buyBackAmt);
+      const balanceBtl = totalSalesBtls - buyBackBtl;
+
+      const summaryRows = [
+        '',
+        `TOTAL,,,,,,${totalSalesBtls},${totalSalesVal},`,
+        '',
+        'REMITTANCE & BUY BACK SUMMARY',
+        `Date,${today}`,
+        `Total Sales Value,${totalSalesVal}`,
+        `UPI Amount,${upi}`,
+        `Card Amount,${card}`,
+        `Buy Back Amount,${buyBackAmt}`,
+        `Bank Remittance Amount,${bank}`,
+        `Total Sales Bottles,${totalSalesBtls}`,
+        `Buy Back Bottles,${buyBackBtl}`,
+        `Balance Bottles,${balanceBtl}`
+      ];
+
+      const csv = [headers.join(','), ...rows, ...summaryRows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Daily_Sales_Report_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Daily Report saved (${soldItems.length} sold items)!`);
+    }
+
+    // Print / Save Daily Sales Report as PDF
+    function printDailyReportPDF() {
+      const today = new Date().toISOString().slice(0, 10);
+      const soldItems = items.filter(item => calcItem(item).sales > 0);
+      if (soldItems.length === 0) {
+        showToast('இன்று விற்பனை (Sales > 0) எதுவும் இல்லை!');
+        return;
+      }
+
+      let totalSalesBtls = 0;
+      let totalSalesVal = 0;
+      const rowsHtml = soldItems.map((item, i) => {
+        const c = calcItem(item);
+        totalSalesBtls += c.sales;
+        totalSalesVal += c.salesValue;
+        return `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${item.name}</td>
+            <td style="text-align:center;">${item.ml}</td>
+            <td style="text-align:right;">₹${c.mrp.toLocaleString('en-IN')}</td>
+            <td style="text-align:center;">${c.ob}</td>
+            <td style="text-align:center;">${c.cb}</td>
+            <td style="text-align:center; font-weight:bold;">${c.sales}</td>
+            <td style="text-align:right; font-weight:bold;">₹${c.salesValue.toLocaleString('en-IN')}</td>
+            <td style="text-align:center;">${item.category}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const upi = Number(remittance.upi) || 0;
+      const card = Number(remittance.card) || 0;
+      const buyBackAmt = Number(remittance.buyBackAmt) || 0;
+      const buyBackBtl = Number(remittance.buyBackBtl) || 0;
+      const bank = totalSalesVal - (upi + card + buyBackAmt);
+      const balanceBtl = totalSalesBtls - buyBackBtl;
+
+      const win = window.open('', '_blank', 'width=900,height=700');
+      if (!win) {
+        showToast('Pop-up தடுக்கப்பட்டுள்ளது! தயவுசெய்து அனுமதிக்கவும்.');
+        return;
+      }
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Daily Sales Report - ${today}</title>
+          <style>
+            body { font-family: Arial, 'Noto Sans Tamil', sans-serif; color: #111827; padding: 20px; }
+            h1 { margin: 0 0 4px; font-size: 20px; text-align: center; }
+            .sub { text-align: center; font-size: 12px; color: #4b5563; margin-bottom: 16px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; }
+            th, td { border: 1px solid #9ca3af; padding: 6px 8px; }
+            th { background-color: #1e293b; color: #ffffff; text-transform: uppercase; font-size: 11px; }
+            tfoot td { background-color: #e2e8f0; font-weight: bold; }
+            .summary-grid { display: flex; gap: 20px; flex-wrap: wrap; }
+            .card { flex: 1; min-width: 240px; border: 1px solid #9ca3af; border-radius: 6px; overflow: hidden; }
+            .card h3 { margin: 0; padding: 8px 12px; background: #1d4ed8; color: #fff; font-size: 13px; text-align: center; }
+            .card table { margin: 0; }
+            .card td { border: none; border-bottom: 1px solid #e5e7eb; padding: 6px 12px; }
+            .card tr:last-child td { border-bottom: none; font-weight: bold; background: #f3e8ff; font-size: 13px; }
+            .no-print { text-align: center; margin-top: 20px; }
+            @media print { .no-print { display: none; } body { padding: 0; } }
+          </style>
+        </head>
+        <body>
+          <h1>Daily Sales Report (தினசரி விற்பனை அறிக்கை)</h1>
+          <div class="sub">Date: ${today} &nbsp;|&nbsp; Total Sold Items: ${soldItems.length}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Sr.No</th>
+                <th>Items</th>
+                <th>ML</th>
+                <th>MRP</th>
+                <th>OB</th>
+                <th>CB</th>
+                <th>SALES</th>
+                <th>SALES VALUE</th>
+                <th>Category</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="6" style="text-align:right;">TOTAL</td>
+                <td style="text-align:center;">${totalSalesBtls.toLocaleString('en-IN')}</td>
+                <td style="text-align:right;">₹${totalSalesVal.toLocaleString('en-IN')}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="summary-grid">
+            <div class="card">
+              <h3>Remittance Summary (வங்கி கணக்கு)</h3>
+              <table>
+                <tr><td>Total Sales Value</td><td style="text-align:right;">₹${totalSalesVal.toLocaleString('en-IN')}</td></tr>
+                <tr><td>UPI Amount</td><td style="text-align:right;">₹${upi.toLocaleString('en-IN')}</td></tr>
+                <tr><td>Card Amount</td><td style="text-align:right;">₹${card.toLocaleString('en-IN')}</td></tr>
+                <tr><td>Buy Back Amount</td><td style="text-align:right;">₹${buyBackAmt.toLocaleString('en-IN')}</td></tr>
+                <tr><td>Bank Remittance</td><td style="text-align:right;">₹${bank.toLocaleString('en-IN')}</td></tr>
+              </table>
+            </div>
+            <div class="card">
+              <h3>Buy Back Bottle Summary</h3>
+              <table>
+                <tr><td>Total Sales Bottles</td><td style="text-align:right;">${totalSalesBtls.toLocaleString('en-IN')}</td></tr>
+                <tr><td>Buy Back Bottles</td><td style="text-align:right;">${buyBackBtl.toLocaleString('en-IN')}</td></tr>
+                <tr><td>Balance Bottles</td><td style="text-align:right;">${balanceBtl.toLocaleString('en-IN')}</td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="no-print">
+            <button onclick="window.print()" style="padding:10px 20px; background:#0d9488; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Print / Save as PDF</button>
+          </div>
+          <script>
+            window.onload = function() { window.print(); };
+          <\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    // Import data from CSV file
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+        if (lines.length < 2) {
+          showToast('CSV ஃபைலில் டேட்டா இல்லை!');
+          return;
+        }
+
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseCSVLine(lines[i]);
+          if (cols.length < 7) continue;
+
+          const srNo = Number(cols[0]) || i;
+          const name = (cols[1] || '').replace(/^"|"$/g, '').trim().toUpperCase();
+          if (!name) continue;
+          const ml = (cols[2] || '180ml').trim();
+          const mrp = Number(cols[3]) || 0;
+          const cases = Number(cols[4]) || 0;
+          const loose = Number(cols[5]) || 0;
+          const ob = Number(cols[6]) || 0;
+          const category = getAutoCategory(ml, mrp);
+
+          imported.push({
+            id: srNo,
+            name,
+            ml,
+            mrp,
+            cases,
+            loose,
+            ob,
+            category
+          });
+        }
+
+        if (imported.length === 0) {
+          showToast('சரியான CSV வடிவம் இல்லை!');
+          return;
+        }
+
+        items = imported;
+        saveState();
+        renderStock();
+        if (activeTab === 'summary') renderSummary();
+        updateRemittance();
+        showToast(`${imported.length} பொருட்கள் வெற்றிகரமாக Import செய்யப்பட்டன!`);
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    // Photo Scan (OCR) using Tesseract.js
+    let scannedItemsBuffer = [];
+
+    function closeScanModal() {
+      document.getElementById('scan-modal').classList.add('hidden');
+      const camEl = document.getElementById('photo-cam-input');
+      const galEl = document.getElementById('photo-gal-input');
+      if (camEl) camEl.value = '';
+      if (galEl) galEl.value = '';
+    }
+
+    async function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const modal = document.getElementById('scan-modal');
+      const statusEl = document.getElementById('scan-status');
+      const progWrap = document.getElementById('scan-progress-wrap');
+      const progBar = document.getElementById('scan-progress-bar');
+      const progText = document.getElementById('scan-progress-text');
+      const resWrap = document.getElementById('scan-results-wrap');
+      const footer = document.getElementById('scan-footer');
+
+      modal.classList.remove('hidden');
+      progWrap.classList.remove('hidden');
+      resWrap.classList.add('hidden');
+      footer.classList.add('hidden');
+      progBar.style.width = '5%';
+      statusEl.textContent = 'போட்டோவைப் படித்துக்கொண்டிருக்கிறது...';
+      progText.textContent = 'OCR இன்ஜின் தயாராகிறது...';
+
+      try {
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('இணைய இணைப்பு தேவை (OCR library load ஆகவில்லை).');
+        }
+        const worker = await Tesseract.createWorker('eng', 1, {
+          logger: m => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              progBar.style.width = Math.max(10, pct) + '%';
+              progText.textContent = `படிக்கப்படுகிறது... ${pct}%`;
+            }
+          }
+        });
+        const { data: { text } } = await worker.recognize(file);
+        await worker.terminate();
+
+        scannedItemsBuffer = parseReceiptText(text);
+        progWrap.classList.add('hidden');
+        resWrap.classList.remove('hidden');
+        footer.classList.remove('hidden');
+
+        if (scannedItemsBuffer.length === 0) {
+          statusEl.textContent = 'எந்தப் பொருளும் தெளிவாகக் கிடைக்கவில்லை.';
+          document.getElementById('scan-table-body').innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">தெளிவான போட்டோவை மீண்டும் முயற்சிக்கவும் அல்லது கீழே உள்ள Add பட்டனைப் பயன்படுத்தவும்.</td></tr>`;
+        } else {
+          statusEl.textContent = `${scannedItemsBuffer.length} பொருட்கள் கண்டறியப்பட்டன!`;
+          renderScannedTable();
+        }
+      } catch (err) {
+        progWrap.classList.add('hidden');
+        statusEl.textContent = 'பிழை ஏற்பட்டது';
+        showToast(err.message || 'போட்டோவைப் படிக்க முடியவில்லை.');
+      }
+      event.target.value = '';
+    }
+
+    function parseReceiptText(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 5);
+      const parsed = [];
+
+      // Pattern matches: Item name ... ML (180/325/375/500/650/750/1000) ... MRP ... CASE/LOOSE
+      const mlRegex = /(180|325|375|500|650|750|1000)\s*m[l1]/i;
+      const cbRegex = /(\d+)\s*[\/\\]\s*(\d+)/;
+
+      lines.forEach(line => {
+        const mlMatch = line.match(mlRegex);
+        if (!mlMatch) return;
+
+        const ml = mlMatch[1] + 'ml';
+        const cbMatch = line.match(cbRegex);
+        const cases = cbMatch ? Number(cbMatch[1]) : 0;
+        const loose = cbMatch ? Number(cbMatch[2]) : 0;
+
+        // Clean item name before ML
+        let namePart = line.slice(0, mlMatch.index)
+          .replace(/^\d+[\.\s]+/, '')
+          .replace(/\b(BEER|BRANDY|RUM|VODKA|WHISKY|WINE|OTHER[-\s]?WINE)\b/gi, '')
+          .replace(/[\(\)\-\_]+$/g, '')
+          .trim()
+          .toUpperCase();
+        if (!namePart) namePart = 'UNKNOWN ITEM';
+
+        // Extract MRP after ML and before C/B
+        let afterMl = line.slice(mlMatch.index + mlMatch[0].length);
+        if (cbMatch) {
+          const cbIdx = afterMl.indexOf(cbMatch[0]);
+          if (cbIdx !== -1) afterMl = afterMl.slice(0, cbIdx);
+        }
+        const mrpMatch = afterMl.match(/(\d{2,4}(?:\.\d{1,2})?)/);
+        const mrp = mrpMatch ? Math.round(Number(mrpMatch[1])) : 0;
+
+        parsed.push({ name: namePart, ml, mrp, cases, loose });
+      });
+
+      return parsed;
+    }
+
+    function renderScannedTable() {
+      const tbody = document.getElementById('scan-table-body');
+      tbody.innerHTML = scannedItemsBuffer.map((row, idx) => `
+        <tr>
+          <td class="px-1.5 py-1.5"><input type="text" value="${row.name}" onchange="scannedItemsBuffer[${idx}].name=this.value.toUpperCase()" class="w-full min-w-[120px] px-1.5 py-1 border border-slate-300 rounded text-xs font-semibold uppercase" /></td>
+          <td class="px-1.5 py-1.5 text-center">
+            <select onchange="scannedItemsBuffer[${idx}].ml=this.value" class="px-1 py-1 border border-slate-300 rounded text-xs">
+              ${ML_ORDER.map(m => `<option value="${m}" ${row.ml===m?'selected':''}>${m}</option>`).join('')}
+            </select>
+          </td>
+          <td class="px-1.5 py-1.5 text-right"><input type="number" value="${row.mrp}" onchange="scannedItemsBuffer[${idx}].mrp=Number(this.value)||0" class="w-16 text-right px-1.5 py-1 border border-slate-300 rounded text-xs" /></td>
+          <td class="px-1.5 py-1.5 text-center"><input type="number" value="${row.cases}" onchange="scannedItemsBuffer[${idx}].cases=Number(this.value)||0" class="w-12 text-center px-1 py-1 border border-slate-300 rounded text-xs" /></td>
+          <td class="px-1.5 py-1.5 text-center"><input type="number" value="${row.loose}" onchange="scannedItemsBuffer[${idx}].loose=Number(this.value)||0" class="w-12 text-center px-1 py-1 border border-slate-300 rounded text-xs" /></td>
+          <td class="px-1.5 py-1.5 text-center"><button onclick="scannedItemsBuffer.splice(${idx},1);renderScannedTable();" class="text-rose-600 font-bold px-1.5 py-0.5 rounded hover:bg-rose-50">✕</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function commitScannedItems() {
+      if (scannedItemsBuffer.length === 0) {
+        closeScanModal();
+        return;
+      }
+      let addedCount = 0;
+      let nextId = items.length ? Math.max(...items.map(x => x.id)) + 1 : 1;
+
+      scannedItemsBuffer.forEach(row => {
+        const bpc = getBPC(row.ml);
+        const ob = (row.cases * bpc) + row.loose;
+        const category = getAutoCategory(row.ml, row.mrp);
+        items.push({
+          id: nextId++,
+          name: row.name,
+          ml: row.ml,
+          mrp: row.mrp,
+          cases: row.cases,
+          loose: row.loose,
+          ob: ob,
+          category
+        });
+        addedCount++;
+      });
+
+      saveState();
+      closeScanModal();
+      renderStock();
+      if (activeTab === 'summary') renderSummary();
+      updateRemittance();
+      showToast(`${addedCount} பொருட்கள் போட்டோவிலிருந்து சேர்க்கப்பட்டன!`);
+    }
+
+    // ==========================================
+    // DAILY REPORT SAVE & HISTORY FUNCTIONS
+    // ==========================================
+    function getSavedHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveHistoryList(list) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+      } catch (e) {
+        showToast('சேமிப்பிடம் (Storage) நிரம்பிவிட்டது!');
+      }
+    }
+
+    function saveDailyStockReport() {
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      const totals = updateKPIs();
+      const upi = Number(remittance.upi) || 0;
+      const card = Number(remittance.card) || 0;
+      const buyBackAmt = Number(remittance.buyBackAmt) || 0;
+      const buyBackBtl = Number(remittance.buyBackBtl) || 0;
+      const bank = totals.totalSalesVal - (upi + card + buyBackAmt);
+
+      const snapshot = {
+        id: Date.now(),
+        date: dateStr,
+        time: timeStr,
+        totalItems: items.length,
+        obBtls: totals.totalOb,
+        cbBtls: totals.totalCb,
+        salesBtls: totals.totalSales,
+        salesVal: totals.totalSalesVal,
+        upi,
+        card,
+        buyBackAmt,
+        buyBackBtl,
+        bank,
+        items: JSON.parse(JSON.stringify(items)),
+        remittance: JSON.parse(JSON.stringify(remittance))
+      };
+
+      const history = getSavedHistory();
+      history.unshift(snapshot);
+      saveHistoryList(history);
+      showToast(`✅ ${dateStr} (${timeStr}) கணக்கு சேமிக்கப்பட்டது!`);
+      if (activeTab === 'history') renderHistory();
+    }
+
+    function renderHistory() {
+      const wrap = document.getElementById('history-list');
+      const history = getSavedHistory();
+      if (history.length === 0) {
+        wrap.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-sm text-slate-500 border border-slate-200">இதுவரை எந்தக் கணக்கும் சேமிக்கப்படவில்லை. மேல் உள்ள <b>Save</b> பட்டனை அழுத்தி இன்றைய கணக்கைச் சேமிக்கவும்.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = history.map(h => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm sm:text-base text-slate-900">📅 ${h.date} <span class="text-xs font-medium text-slate-500">• ${h.time}</span></h3>
+              <p class="text-xs text-slate-600 mt-0.5">${h.totalItems} Items • OB: ${fmtNum(h.obBtls)} | CB: ${fmtNum(h.cbBtls)} | Sales: <b class="text-emerald-700">${fmtNum(h.salesBtls)} btls</b></p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm sm:text-base font-extrabold text-emerald-700">₹${fmtNum(h.salesVal)}</p>
+              <p class="text-[11px] font-semibold text-blue-700">Bank: ₹${fmtNum(h.bank)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="loadHistorySnapshot(${h.id})" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Open (திற)</button>
+            <button onclick="exportHistoryCSV(${h.id})" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">CSV Download</button>
+            <button onclick="deleteHistorySnapshot(${h.id})" class="bg-slate-100 hover:bg-rose-100 text-rose-700 text-xs font-semibold px-3 py-1.5 rounded-lg ml-auto">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadHistorySnapshot(id) {
+      const h = getSavedHistory().find(x => x.id === id);
+      if (!h) return;
+      items = JSON.parse(JSON.stringify(h.items));
+      remittance = JSON.parse(JSON.stringify(h.remittance || { upi: 0, card: 0, buyBackAmt: 0, buyBackBtl: 0 }));
+      document.getElementById('input-upi').value = remittance.upi || '';
+      document.getElementById('input-card').value = remittance.card || '';
+      document.getElementById('input-buyback-amt').value = remittance.buyBackAmt || '';
+      document.getElementById('input-buyback-btl').value = remittance.buyBackBtl || '';
+      saveState();
+      renderStock();
+      renderSummary();
+      updateRemittance();
+      switchTab('stock');
+      showToast(`${h.date} கணக்கு திறக்கப்பட்டது!`);
+    }
+
+    function deleteHistorySnapshot(id) {
+      const updated = getSavedHistory().filter(x => x.id !== id);
+      saveHistoryList(updated);
+      renderHistory();
+      showToast('சேமித்த கணக்கு நீக்கப்பட்டது');
+    }
+
+    function exportHistoryCSV(id) {
+      const h = getSavedHistory().find(x => x.id === id);
+      if (!h) return;
+      const headers = ['sr.no', 'Items', 'ML', 'MRP', 'CASE', 'Loose', 'OB', 'CB', 'SALES', 'SALES VALUE', 'OB VALUE', 'CB VALUE', 'Category'];
+      const rows = h.items.map((item, i) => {
+        const c = calcItem(item);
+        return [i + 1, `"${item.name.replace(/"/g, '""')}"`, item.ml, c.mrp, c.cases, c.loose, c.ob, c.cb, c.sales, c.salesValue, c.obValue, c.cbValue, item.category].join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Stock_Report_${h.date}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Stock_Report_${h.date}.csv Downloaded!`);
+    }
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderFilters();
+      switchTab('stock');
+      renderStock();
+      renderSummary();
+      updateRemittance();
+    });
+  </script>
+  <script>
+    // Installable PWA support. Data remains stored locally on this device.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+    }
+  </script>
+</body>
+</html>
