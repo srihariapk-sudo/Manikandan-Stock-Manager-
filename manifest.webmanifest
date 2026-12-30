@@ -1,13 +1,12 @@
 {
-  "name": "Liquor Stock Manager",
-  "short_name": "Stock Manager",
-  "description": "சரக்கு இருப்பு & தினசரி விற்பனை கணக்கு மேலாண்மை",
+  "name": "சத்துணவுத் திட்டம் - ஒரிச்சேரிப்புதூர்",
+  "short_name": "சத்துணவு 75",
+  "description": "புரட்சித் தலைவர் எம்.ஜி.ஆர். சத்துணவுத் திட்ட மாதாந்திரப் பதிவேடு & தணிக்கை அறிக்கை 2026-27",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#ffffff",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "icon.svg",
